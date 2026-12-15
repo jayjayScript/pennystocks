@@ -7,7 +7,7 @@ import DesktopSideNav from "@/components/global/nav/DesktopSideNav";
 import MobileNav from "@/components/global/nav/MobileNav";
 import TopNav from "@/components/global/nav/TopNav";
 import PendingDepositBanner from "@/components/global/PendingDepositBanner";
-import SmartsuppChat from "@/components/global/SmartsuppChat";
+import TawkChat from "@/components/global/TawkChat";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -41,8 +41,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile bottom nav — fixed, visible only on mobile */}
       <MobileNav />
 
-      {/* Smartsupp live chat — user side only */}
-      <SmartsuppChat />
+      {/* Tawk.to live chat — user side only */}
+      <TawkChat />
     </div>
   );
 }
