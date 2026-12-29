@@ -6,6 +6,7 @@ import Apple from "@/components/global/Apple";
 import Logo from "@/components/logo/Logo";
 import { useRouter } from "next/navigation";
 import { GoogleLogin } from "@react-oauth/google";
+import { useAuth } from "@/context/AuthContext";
 import { authApi } from "@/lib/api/backend";
 import { ApiError } from "@/lib/api/client";
 
@@ -13,6 +14,11 @@ export default function Login() {
   const router = useRouter();
   const [error, setError] = React.useState("");
   const [provider, setProvider] = React.useState<"google" | "apple" | null>(null);
+  const { signInWithGoogle } = useAuth();
+
+  const signInWithAppleProvider = () => {
+    setError("Apple sign-in isn't available yet — please use Google for now.");
+  };
 
   const signInWithGoogleCredential = async (credential?: string) => {
     if (!credential) {
@@ -22,19 +28,12 @@ export default function Login() {
     setError("");
     setProvider("google");
     try {
-      const res = await authApi.google({ idToken: credential });
-      localStorage.setItem("accessToken", res.accessToken);
-      localStorage.setItem("refreshToken", res.refreshToken);
-      localStorage.setItem("isAdmin", "false");
+      await signInWithGoogle(credential);
       router.replace("/dashboard/overview");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Google sign-in failed. Please try again.");
+      setError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.");
       setProvider(null);
     }
-  };
-
-  const signInWithAppleProvider = () => {
-    setError("Apple sign-in isn't available yet — please use Google for now.");
   };
 
   const isMd = useMediaQuery('(min-width: 768px)');

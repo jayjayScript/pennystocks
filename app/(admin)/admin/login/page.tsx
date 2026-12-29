@@ -6,8 +6,8 @@ import { Icon } from "@iconify/react";
 import { useQueryClient } from "@tanstack/react-query";
 import Logo from "@/components/logo/Logo";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { adminApi } from "@/lib/api/backend";
-import { ApiError } from "@/lib/api/client";
 
 function AdminLoginForm() {
   const router = useRouter();
@@ -20,36 +20,25 @@ function AdminLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
+  const { login } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  if (!email.trim() || !password) {
-    setError("Please enter both email and password.");
-    return;
-  }
+    e.preventDefault();
+    if (!email.trim() || !password) {
+      setError("Please enter both email and password.");
+      return;
+    }
 
-  setError("");
-  setSubmitting(true);
-  try {
-    const res = await adminApi.adminLogin({ email: email.trim(), password });
-    // Store the admin-namespaced tokens AND the regular tokens. Some routes
-    // (e.g. /transactions/*, /stocks) are shared between users and admins and
-    // read the regular token, and AuthContext bootstraps the session from it.
-    localStorage.setItem("adminAccessToken", res.accessToken);
-    localStorage.setItem("adminRefreshToken", res.refreshToken);
-    localStorage.setItem("accessToken", res.accessToken);
-    localStorage.setItem("refreshToken", res.refreshToken);
-    localStorage.setItem("isAdmin", "true");
-    // Drop any cached queries from a previous (user) session before navigating,
-    // so the admin dashboard doesn't fire stale requests with the wrong scope.
-    queryClient.clear();
-    router.replace(nextUrl);
-  } catch (err) {
-    setError(err instanceof ApiError ? err.message : "Login failed. Please check your credentials and try again.");
-    setSubmitting(false);
-  }
-};
+    setError("");
+    setSubmitting(true);
+    try {
+      await login(email, password, true);
+      router.replace(nextUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Login failed. Please check your credentials and try again.");
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="relative w-full max-w-md">
@@ -220,9 +209,7 @@ export default function AdminLoginPage() {
   return (
     <div
       className="min-h-screen w-full flex items-center justify-center p-4"
-      style={{
-        background: "radial-gradient(ellipse at center top, #151d2d 0%, #0d1624 70%)",
-      }}
+      style={{ background: "radial-gradient(ellipse at center top, #151d2d 0%, #0d1624 70%)" }}
     >
       <Suspense
         fallback={

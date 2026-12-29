@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { adminApi, authApi } from "@/lib/api/backend";
 import type { ApiUser, AuthResponse } from "@/types/api";
 
-type AuthContextValue = { user: ApiUser | null; loading: boolean; login: (email: string, password: string, admin?: boolean) => Promise<void>; signInWithGoogle: (idToken: string) => Promise<void>; signInWithApple: () => Promise<void>; logout: () => Promise<void>; refreshProfile: () => Promise<void> };
+type AuthContextValue = { user: ApiUser | null; loading: boolean; error: Error | null; login: (email: string, password: string, admin?: boolean) => Promise<void>; signInWithGoogle: (idToken: string) => Promise<void>; signInWithApple: () => Promise<void>; logout: () => Promise<void>; refreshProfile: () => Promise<void> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 const persist = (result: AuthResponse, isAdmin = false) => {
   if (isAdmin) {
@@ -23,6 +23,7 @@ const persist = (result: AuthResponse, isAdmin = false) => {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<ApiUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
   const refreshProfile = useCallback(async () => {
     try {
@@ -58,7 +59,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     refreshProfile()
-      .catch(() => {
+      .catch((err) => {
+        setError(err instanceof Error ? err : new Error("Failed to refresh profile"));
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
         localStorage.removeItem("isAdmin");
@@ -122,7 +124,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         updatedAt: new Date().toISOString(),
       });
     }
-    await refreshProfile().catch(() => {});
+    await refreshProfile().catch((err) => {
+      setError(err instanceof Error ? err : new Error("Failed to refresh profile"));
+    });
   };
   const completeProviderSignIn = async (result: AuthResponse) => { persist(result, false); localStorage.setItem("isAdmin", "false"); await refreshProfile(); };
 
@@ -146,6 +150,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
   const logout = async () => { try { await authApi.logout(); } finally { localStorage.removeItem("accessToken"); localStorage.removeItem("refreshToken"); localStorage.removeItem("adminAccessToken"); localStorage.removeItem("adminRefreshToken"); localStorage.removeItem("isAdmin"); setUser(null); } };
 
-  return <AuthContext.Provider value={{ user, loading, login, signInWithGoogle, signInWithApple, logout, refreshProfile }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, error, login, signInWithGoogle, signInWithApple, logout, refreshProfile }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() { const value = useContext(AuthContext); if (!value) throw new Error("useAuth must be used within AuthProvider"); return value; }
