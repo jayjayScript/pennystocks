@@ -15,6 +15,7 @@ export default function Login() {
   const [error, setError] = React.useState("");
   const [provider, setProvider] = React.useState<"google" | "apple" | null>(null);
   const { signInWithGoogle } = useAuth();
+  const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
 
   const signInWithAppleProvider = () => {
     setError("Apple sign-in isn't available yet — please use Google for now.");
@@ -26,13 +27,14 @@ export default function Login() {
       return;
     }
     setError("");
-    setProvider("google");
+    setIsGoogleLoading(true);
     try {
       await signInWithGoogle(credential);
       router.replace("/dashboard/overview");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Google sign-in failed. Please try again.");
-      setProvider(null);
+    } finally {
+      setIsGoogleLoading(false);
     }
   };
 
@@ -86,7 +88,7 @@ export default function Login() {
 
             <Stack w="100%" gap={10} mt={isMd ? 70 : 32}>
               {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
-                <Box style={{ opacity: provider === "google" ? 0.6 : 1, pointerEvents: provider === "google" ? "none" : "auto" }}>
+                <Box style={{ opacity: provider === "google" ? 0.6 : 1 }}>
                   <GoogleLogin
                     onSuccess={(response) => void signInWithGoogleCredential(response.credential)}
                     onError={() => setError("Google sign-in was cancelled or could not be completed")}
@@ -96,6 +98,13 @@ export default function Login() {
                     size="large"
                     width="100%"
                   />
+                  {isGoogleLoading && (
+                    <div className="flex justify-center my-4">
+                      <div className="spinner lg:text-sm" style={{ borderColor: "#00d4a1" }}>
+                        <div className="spinner-body" />
+                      </div>
+                    </div>
+                  )}
                 </Box>
               ) : (
                 <Text c="red" size="sm" ta="center">Google sign-in is not configured</Text>

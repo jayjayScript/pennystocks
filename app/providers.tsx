@@ -6,6 +6,7 @@ import { PortfolioProvider } from "@/context/PortfolioContext";
 import { StockRequestProvider } from "@/context/StockRequestContext";
 import { CopyTradingProvider } from "@/context/CopyTradingContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { Loader } from "@/components/ui/Loader";
 import {
   QueryClient,
   QueryClientProvider,
@@ -59,9 +60,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   const content = (
-    <MantineProvider defaultColorScheme="dark" theme={theme}>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
+    <AuthProvider>
+      <Loader />
+      <MantineProvider defaultColorScheme="dark" theme={theme}>
+        <QueryClientProvider client={queryClient}>
           <PortfolioProvider>
             <CopyTradingProvider>
               <StockRequestProvider>
@@ -69,9 +71,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
               </StockRequestProvider>
             </CopyTradingProvider>
           </PortfolioProvider>
-        </AuthProvider>
-      </QueryClientProvider>
-    </MantineProvider>
+        </QueryClientProvider>
+      </MantineProvider>
+    </AuthProvider>
   );
 
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
